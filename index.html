@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post-Quantum Benchmark Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: platinum paper, black ink, crimson signal (the course's Quantum-AI palette). A lab notebook: one stage on screen at a time, mono labels for anything measured. */
+:root{--bg:#eceef1;--panel:#f9fafb;--soft:#e0e3e8;--ink:#15171b;--muted:#555b66;--line:#c6cbd3;--accent:#a8112b;--accent-ink:#fff;--g:#1b7f45;--y:#9a7400;--a:#c2570c;--r:#b3202a;
+--display:"Archivo","Arial Narrow",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e0f12;--panel:#17191e;--soft:#22252c;--ink:#e7e9ed;--muted:#9da4b0;--line:#30343d;--accent:#f0506a;--accent-ink:#17060a;--g:#4cc27f;--y:#e0b93c;--a:#f08a45;--r:#f0606a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e0f12;--panel:#17191e;--soft:#22252c;--ink:#e7e9ed;--muted:#9da4b0;--line:#30343d;--accent:#f0506a;--accent-ink:#17060a;--g:#4cc27f;--y:#e0b93c;--a:#f08a45;--r:#f0606a}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body)}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1;letter-spacing:-.015em}
+h1{font-size:clamp(30px,5vw,48px);font-weight:800}h2{font-size:clamp(24px,3.4vw,32px);font-weight:800}h3{font-size:18px;font-weight:700}
+p{margin:0;max-width:68ch}a{color:var(--accent)}
+.mono,.eyebrow,label>span,th{font-family:var(--mono);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.eyebrow{color:var(--accent);font-weight:600}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.stack{display:flex;flex-direction:column;gap:16px}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px}
+.muted{color:var(--muted)}.small{font-size:14px}
+label{display:flex;flex-direction:column;gap:5px;min-width:0}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:9px 10px;width:100%;min-width:0}
+textarea{min-height:76px;resize:vertical}input[type=range]{padding:0;accent-color:var(--accent)}input[type=checkbox]{width:auto;accent-color:var(--accent)}
+button,.btn{font:600 14px var(--body);color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:9px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{border-color:var(--ink)}
+.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+details{border:1px dashed var(--line);border-radius:6px;padding:12px 14px}summary{cursor:pointer;font-weight:600}details[open]>summary{margin-bottom:12px}
+.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip{font:600 12px var(--mono);border:1px solid currentColor;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.view[hidden]{display:none}.view{padding:28px 0 40px}
+.foot{display:flex;justify-content:space-between;gap:12px;margin-top:8px}
+.note{border-left:3px solid var(--accent);padding:2px 0 2px 12px}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--ink);color:var(--bg)}
+.top .wrap{display:flex;gap:14px 20px;align-items:center;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+.brand{font:800 17px var(--display);letter-spacing:.01em;margin-right:auto}.brand b{color:var(--accent)}
+.top .mono{color:inherit;opacity:.7}
+.top input{width:170px;background:transparent;color:inherit;border-color:color-mix(in srgb,currentColor 35%,transparent);padding:6px 8px}
+.timer{display:flex;gap:8px;align-items:center}.timer output{font:600 20px var(--mono);font-variant-numeric:tabular-nums;min-width:62px}
+.timer.over output{color:var(--accent)}
+.top button{background:transparent;color:inherit;border-color:color-mix(in srgb,currentColor 35%,transparent);padding:5px 10px}
+.stages{background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.stages .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+.stages a{flex:none;display:flex;gap:6px;align-items:center;padding:6px 10px;border-radius:4px;text-decoration:none;color:var(--muted);font:600 13px var(--body);border:1px solid transparent}
+.stages a i{font:600 11px var(--mono);font-style:normal}
+.stages a[aria-current=page]{color:var(--ink);border-color:var(--ink);background:var(--bg)}
+.stages a.done i::after{content:" ✓";color:var(--g)}
+@media print{.top,.stages,.foot,.noprint,.view:not(#v-submit){display:none!important}#v-submit{display:block!important}body{background:#fff}}
+</style>
+<header class="top"><div class="wrap">
+  <div class="brand">Post-Quantum <b>Benchmark</b> Lab</div>
+  <label class="row" style="flex-direction:row" for="team"><span class="mono">Team</span><input id="team" data-k="team" placeholder="Team name" autocomplete="off"></label>
+  <div class="timer" id="timer" aria-label="Stage timer"><output id="clock">08:00</output><button id="tgo" type="button">Start</button><button id="treset" type="button">Reset</button></div>
+</div></header>
+<nav class="stages" aria-label="Activities"><div class="wrap" id="nav"></div></nav>
+
+<main class="wrap">
+
+<!-- 0 BRIEF -->
+<style>
+.lens{border-top:4px solid var(--ink)}.lens:nth-child(2){border-top-color:var(--accent)}.lens:nth-child(3){border-top-color:var(--muted)}
+.claim{display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.claim .ans{display:flex;gap:6px;flex-wrap:wrap}.claim button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.claim .why{grid-column:1/-1;font-size:14px}.ok{color:var(--g)}.no{color:var(--r)}
+@media(max-width:640px){.claim{grid-template-columns:1fr}}
+</style>
+<section class="view stack" id="v-brief">
+  <div class="eyebrow">AI Security · DPM-PT08 · IIM Kozhikode · Benchmarking &amp; Metrics lab</div>
+  <h1>Pick a post-quantum future. Decide how you would measure it.</h1>
+  <p>In teams, choose one of five futures for cryptography in 2030, then design the metrics and the benchmark that would tell an organisation whether it is ready. You leave with a one-page measurement brief you can defend to a board.</p>
+  <div class="grid">
+    <div class="card"><h3>Metric</h3><p class="small">One measurement of one security property. It answers: what exactly are we measuring?</p></div>
+    <div class="card"><h3>Benchmark</h3><p class="small">A standardised test that applies one or more metrics under fixed conditions, so results can be compared.</p></div>
+  </div>
+  <div class="grid">
+    <div class="card lens"><div class="mono">Lens 1</div><h3>Maturity</h3><p class="small">Capability and process. Can the organisation find, plan and change its cryptography?</p></div>
+    <div class="card lens"><div class="mono">Lens 2</div><h3>Robustness</h3><p class="small">Behaviour under attack, failure or change. What happens when an algorithm falls?</p></div>
+    <div class="card lens"><div class="mono">Lens 3</div><h3>Security posture</h3><p class="small">Exposure today and whether controls work. What is still protected by RSA or ECC?</p></div>
+  </div>
+  <div class="card stack">
+    <div class="row"><h2 style="margin-right:auto">Warm-up: headline or evidence?</h2><span class="chip" id="warmscore">0 / 6 answered</span></div>
+    <p class="small muted">On 2 December 2026 a national daily asked "Has AI cracked the foundations of cryptographic systems?" Judge each claim before you see what the primary sources say. Status as of 7 December 2026; the events are days old, so check the sources before citing.</p>
+    <div id="claims"></div>
+    <p class="note small">A headline is a claim. A benchmark is how you would check it. Notice which of these six you could only settle with a number.</p>
+  </div>
+  <div class="foot"><span></span><a class="btn primary" href="#scenario">Choose a future →</a></div>
+</section>
+
+<!-- 1 SCENARIO -->
+<style>
+.scn{text-align:left;display:flex;flex-direction:column;gap:10px;background:var(--panel);padding:16px;border-radius:6px;font-weight:400}
+.scn[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:-1px;background:var(--bg)}
+.scn h3{font-size:19px}.scn .q{font-style:italic}
+.meter{display:grid;grid-template-columns:1fr 70px;gap:3px 8px;font:12px var(--mono);color:var(--muted);align-items:center}
+.pips{display:flex;gap:2px}.pips b{height:7px;flex:1;background:var(--soft)}.pips b.on{background:var(--ink)}
+.sys{text-align:left;font-weight:400;background:var(--panel)}.sys[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.sys b{display:block}
+</style>
+<section class="view stack" id="v-scenario" hidden>
+  <div class="eyebrow">Activity 1 · 7 min</div>
+  <h2>Choose your 2030</h2>
+  <p>Five teaching scenarios, adapted from the UK Government Office for Science <em>AI Scenarios 2030</em> archetypes and re-cast for cryptography. They are not forecasts and none is the right one. Bars show where each future sits on six uncertainties (1 low, 5 high).</p>
+  <div class="grid" id="scns" style="grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))"></div>
+  <h3>What are you measuring?</h3>
+  <p class="small muted">Pick the system your metrics apply to. Working professionals: your own organisation makes the strongest brief.</p>
+  <div class="grid" id="syss" style="grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))"></div>
+  <label for="sysNote"><span>Scope in one line: which data, keys or signatures, and who depends on them</span><input id="sysNote" data-k="sysNote" placeholder="e.g. customer KYC archive and the TLS links that carry it to the core"></label>
+  <div class="foot"><a class="btn" href="#brief">← Brief</a><a class="btn primary" href="#clocks">Set your clocks →</a></div>
+</section>
+
+<!-- 2 CLOCKS -->
+<style>
+.track{display:grid;gap:8px}.bar{display:flex;height:30px;border-radius:3px;overflow:hidden;background:var(--soft)}
+.bar span{display:flex;align-items:center;padding:0 8px;font:600 12px var(--mono);white-space:nowrap;overflow:hidden;transition:width .2s}
+.bx{background:var(--ink);color:var(--bg)}.by{background:var(--muted);color:var(--bg)}.bz{background:var(--accent);color:var(--accent-ink)}
+.verdict{font:700 20px var(--display)}
+.sl{display:grid;grid-template-columns:1fr 64px;gap:4px 12px;align-items:center}.sl output{font:600 18px var(--mono);text-align:right}
+</style>
+<section class="view stack" id="v-clocks" hidden>
+  <div class="eyebrow">Activity 2 · 7 min</div>
+  <h2>Three clocks</h2>
+  <p>Mosca's inequality is the oldest post-quantum metric: if the years your data must stay secret (X) plus the years you need to migrate (Y) exceed the years until the threat is real (Z), you are already late. Compute it for your system.</p>
+  <div class="card stack">
+    <div class="grid">
+      <div class="sl"><label for="cx"><span>X · secrecy shelf-life (years)</span><input type="range" id="cx" min="0" max="40" data-k="clocks.x"></label><output id="ox"></output></div>
+      <div class="sl"><label for="cy"><span>Y · migration time (years)</span><input type="range" id="cy" min="0" max="15" data-k="clocks.y"></label><output id="oy"></output></div>
+      <div class="sl"><label for="cz"><span>Z · years until the threat</span><input type="range" id="cz" min="1" max="25" data-k="clocks.z"></label><output id="oz"></output></div>
+    </div>
+    <div class="track" aria-hidden="true"><div class="bar" id="barxy"></div><div class="bar" id="barz"></div></div>
+    <div class="verdict" id="mosca" role="status"></div>
+    <div class="row"><button type="button" id="usez">Use my scenario's Z</button><span class="small muted" id="zhint"></span></div>
+  </div>
+  <div class="grid">
+    <div class="card stack"><div class="mono">Clock 1 · Threat</div><p class="small">Published estimates for breaking RSA-2048 fell from about 20 million noisy qubits (2019) to under 1 million (2025). A 2026 expert survey of 26 specialists put a cryptographically relevant quantum computer at 28–49% likely within 10 years. That is opinion, not a forecast.</p></div>
+    <div class="card stack"><div class="mono">Clock 2 · Regulation</div><p class="small">Deadlines already differ by country and are tightening. See the table below, then decide which one binds your system.</p></div>
+    <div class="card stack"><div class="mono">Clock 3 · AI cryptanalysis</div><p class="small">Nobody publishes a forecast for when AI finds the next attack. The review group that assessed the November lattice papers asked AI labs to report what they tried, which systems resisted and how much effort each got.</p></div>
+  </div>
+  <label for="third"><span>Your turn: how would you put a number on clock 3?</span><textarea id="third" data-k="clocks.third" placeholder="What would you count, who would report it, and how often?"></textarea></label>
+  <details><summary>Reference: migration deadlines as reported on 7 December 2026</summary>
+    <div class="tablewrap"><table><thead><tr><th>Authority</th><th>Milestone</th><th>Date</th></tr></thead><tbody>
+      <tr><td>NIST IR 8547 (final, Oct 2026)</td><td>RSA, ECDSA, ECDH deprecated / disallowed</td><td class="n">after 2030 / after 2035</td></tr>
+      <tr><td>NIST statement, 3 Dec 2026</td><td>Revised, faster timeline announced</td><td class="n">dates not yet published</td></tr>
+      <tr><td>US federal high-impact systems</td><td>PQC key establishment / signatures</td><td class="n">end 2030 / end 2031</td></tr>
+      <tr><td>UK NCSC</td><td>Plan / priority systems / complete</td><td class="n">2028 / 2031 / 2035</td></tr>
+      <tr><td>EU roadmap</td><td>Start / high-risk / remainder</td><td class="n">2026 / 2030 / 2035</td></tr>
+      <tr><td>India, DST Task Force report</td><td>Critical infrastructure starts / resilient; enterprise-wide</td><td class="n">2027 / 2029; 2033</td></tr>
+      <tr><td>India, CERT-In advisory, 4 Dec 2026</td><td>Inventory, harvest-now exposure, time-bound plan, hybrids</td><td class="n">no fixed date</td></tr>
+      <tr><td>India, RBI Q-SAFE committee</td><td>Financial-sector inventory through a CBOM, roadmap</td><td class="n">report pending</td></tr>
+    </tbody></table></div>
+    <p class="small muted" style="margin-top:8px">Compiled from secondary reporting of official documents. Confirm against the primary text before you cite a date.</p>
+  </details>
+  <div class="foot"><a class="btn" href="#scenario">← Future</a><a class="btn primary" href="#measure">Take a real measurement →</a></div>
+</section>
+
+<!-- 3 MEASURE -->
+<style>
+.wts{display:flex;height:34px;border-radius:3px;overflow:hidden;border:1px solid var(--line)}
+.wts span{display:flex;align-items:center;justify-content:center;font:600 12px var(--mono);border-right:1px solid var(--panel);background:var(--ink);color:var(--bg)}
+.wts span:nth-child(even){background:var(--muted)}
+.band{font:800 26px var(--display)}
+</style>
+<section class="view stack" id="v-measure" hidden>
+  <div class="eyebrow">Activity 3 · 10 min</div>
+  <h2>Take a real measurement, then take it apart</h2>
+  <p>Run a public readiness checker on one domain: your own organisation's, or a public institution that fits your system. Record what it reports. Then critique it as a benchmark.</p>
+  <div class="card stack">
+    <div class="row"><a class="btn primary" href="https://socradar.io/free-tools/post-quantum-readiness-checker" target="_blank" rel="noopener">Open the SOCRadar Post-Quantum Readiness Checker ↗</a><span class="small muted">Free, beta, no account. It makes standard handshakes only.</span></div>
+    <p class="small">It discovers a domain's web, mail, VPN and SSH services and checks whether each one negotiates hybrid post-quantum key exchange. It returns a risk score from 0 to 100 (100 is highest risk) built from five weighted dimensions:</p>
+    <div class="wts" role="img" aria-label="Sample weights: harvest-now exposure 30, crypto hygiene 25, trust anchors 15, agility 15, third party and CDN 15">
+      <span style="width:30%">HNDL 30</span><span style="width:25%">Hygiene 25</span><span style="width:15%">Anchors 15</span><span style="width:15%">Agility 15</span><span style="width:15%">3rd party 15</span></div>
+    <p class="small muted">Ground rules: scan a domain you have a reason to discuss, do not paste the full report here, and record a category rather than a name if the result is sensitive.</p>
+  </div>
+  <div class="grid">
+    <label for="mt"><span>What you scanned (category is enough)</span><input id="mt" data-k="measure.target" placeholder="e.g. a public-sector bank"></label>
+    <label for="ms"><span>Risk score (0–100)</span><input id="ms" type="number" min="0" max="100" data-k="measure.score"></label>
+    <label for="mh"><span>Services on hybrid PQ</span><input id="mh" type="number" min="0" data-k="measure.hyb"></label>
+    <label for="mtot"><span>Services found</span><input id="mtot" type="number" min="0" data-k="measure.tot"></label>
+  </div>
+  <div class="card row"><div><div class="mono">Band</div><div class="band" id="band">—</div></div><div><div class="mono">Hybrid share</div><div class="band" id="share">—</div></div><p class="small muted" style="flex:1;min-width:220px">Bands: Low 0–29, Medium 30–59, Elevated 60–79, High 80–100. No scan possible in the room? Skip the numbers and do the critique from the tool's method.</p></div>
+  <h3>Critique it</h3>
+  <div class="grid">
+    <label for="ml"><span>Which lens does this score mostly capture?</span><select id="ml" data-k="measure.lens"><option value="">Choose…</option><option>Maturity</option><option>Robustness</option><option>Security posture</option></select></label>
+    <label for="mden"><span>What is the denominator? What share of the organisation's cryptography is that?</span><textarea id="mden" data-k="measure.denom"></textarea></label>
+    <label for="mb"><span>What can it not see? (internal PKI, code signing, HSMs, in-app crypto, origins behind a CDN…)</span><textarea id="mb" data-k="measure.blind"></textarea></label>
+    <label for="mr"><span>Would you keep the 30/25/15/15/15 weights in your scenario? What moves?</span><textarea id="mr" data-k="measure.reweight"></textarea></label>
+    <label for="mf"><span>One change that would turn this score into a benchmark</span><textarea id="mf" data-k="measure.fix" placeholder="Fixed population? Repeat schedule? Published comparison set?"></textarea></label>
+  </div>
+  <div class="foot"><a class="btn" href="#clocks">← Clocks</a><a class="btn primary" href="#metrics">Design your metrics →</a></div>
+</section>
+
+<!-- 4 METRICS -->
+<style>
+.metric{border-left:4px solid var(--ink)}.metric[data-lens="Robustness"]{border-left-color:var(--accent)}.metric[data-lens="Security posture"]{border-left-color:var(--muted)}
+.cover .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stem{text-align:left;font-weight:400;background:var(--panel)}.stem b{display:block;font-family:var(--mono);font-size:12px;color:var(--accent)}
+</style>
+<section class="view stack" id="v-metrics" hidden>
+  <div class="eyebrow">Activity 4 · 15 min</div>
+  <h2>Design at least three metrics</h2>
+  <p>One per lens, written so a stranger could compute it: numerator, denominator, unit, and the value at which someone must act. Set the baseline for today and the target for your 2030.</p>
+  <div class="row cover" id="cover"></div>
+  <div class="stack" id="mlist"></div>
+  <div class="row"><button type="button" class="primary" id="addm">+ Add a metric</button></div>
+  <details><summary>Stuck? Six families of stems to argue with (not answers)</summary>
+    <p class="small muted" style="margin-bottom:10px">Choosing one starts a new metric with only its name and family filled in. The definition, thresholds and gaming risk are yours.</p>
+    <div class="grid" id="stems"></div>
+  </details>
+  <details><summary>Reference numbers: what the standards cost on the wire</summary>
+    <div class="tablewrap"><table><thead><tr><th>Scheme</th><th>Public key (bytes)</th><th>Ciphertext or signature (bytes)</th><th>NIST category</th></tr></thead><tbody>
+      <tr><td>X25519 / ECDSA P-256 (classical)</td><td class="n">32 / 64</td><td class="n">32 / 64</td><td>broken by a quantum computer</td></tr>
+      <tr><td>ML-KEM-512 / 768 / 1024 (FIPS 203)</td><td class="n">800 / 1,184 / 1,568</td><td class="n">768 / 1,088 / 1,568</td><td class="n">1 / 3 / 5</td></tr>
+      <tr><td>ML-DSA-44 / 65 / 87 (FIPS 204)</td><td class="n">1,312 / 1,952 / 2,592</td><td class="n">2,420 / 3,309 / 4,627</td><td class="n">2 / 3 / 5</td></tr>
+      <tr><td>SLH-DSA-128s / 128f (FIPS 205)</td><td class="n">32</td><td class="n">7,856 / 17,088</td><td class="n">1</td></tr>
+    </tbody></table></div>
+    <p class="small muted" style="margin-top:8px">ML-KEM and ML-DSA rest on structured lattices; SLH-DSA is hash-based. After the November 2026 papers, reviewers advised the highest security level each application can support, hybrids that combine different mathematical foundations, and systems where one scheme can be replaced quickly.</p>
+  </details>
+  <div class="foot"><a class="btn" href="#measure">← Measurement</a><a class="btn primary" href="#benchmark">Build the benchmark →</a></div>
+</section>
+
+<!-- 5 BENCHMARK -->
+<style>
+.wrow{display:grid;grid-template-columns:1fr 90px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+#wbar span{background:var(--ink);color:var(--bg)}#wbar span:nth-child(3n+2){background:var(--accent);color:var(--accent-ink)}#wbar span:nth-child(3n){background:var(--muted)}
+</style>
+<section class="view stack" id="v-benchmark" hidden>
+  <div class="eyebrow">Activity 5 · 10 min</div>
+  <h2>Turn the metrics into a benchmark</h2>
+  <p>Fix the conditions so that two organisations, or the same one a year apart, can be compared. If another team could not rerun it from your notes, it is still a scorecard.</p>
+  <div class="grid">
+    <label for="bn"><span>Benchmark name</span><input id="bn" data-k="bench.name" placeholder="e.g. Crypto-Agility Drill 2030"></label>
+    <label for="bq"><span>The question it answers</span><textarea id="bq" data-k="bench.question"></textarea></label>
+    <label for="bc"><span>What is compared with what</span><textarea id="bc" data-k="bench.compare" placeholder="Peers? Last year? Classical vs hybrid vs PQ-only?"></textarea></label>
+    <label for="bf"><span>Conditions held fixed</span><textarea id="bf" data-k="bench.fixed" placeholder="Scope, parameter sets, versions, network profile, time window"></textarea></label>
+    <label for="bw"><span>Test cases or workload</span><textarea id="bw" data-k="bench.work" placeholder="Normal, peak, and one adverse case"></textarea></label>
+    <label for="br"><span>Repetitions and uncertainty</span><textarea id="br" data-k="bench.reps" placeholder="How many runs? What variance would change the verdict?"></textarea></label>
+    <label for="bp"><span>Pass / fail rule</span><textarea id="bp" data-k="bench.pass" placeholder="Any single gate that fails the whole benchmark?"></textarea></label>
+    <label for="bl"><span>What it does not measure</span><textarea id="bl" data-k="bench.limits"></textarea></label>
+  </div>
+  <div class="card stack">
+    <div class="row"><h3 style="margin-right:auto">Weights</h3><span class="chip" id="wsum"></span></div>
+    <p class="small muted">Give each metric a share of the composite score. The total must be 100. Every weight is a claim about what matters most in your scenario.</p>
+    <div id="wlist"></div>
+    <div class="wts" id="wbar" aria-hidden="true"></div>
+  </div>
+  <div class="foot"><a class="btn" href="#metrics">← Metrics</a><a class="btn primary" href="#stress">Stress-test it →</a></div>
+</section>
+
+<!-- 6 STRESS -->
+<style>
+.rag{display:flex;gap:6px;flex-wrap:wrap}.rag button[aria-pressed=true]{color:#fff;border-color:transparent}
+.rag button[data-v=Green][aria-pressed=true]{background:#1b7f45}.rag button[data-v=Yellow][aria-pressed=true]{background:#9a7400}.rag button[data-v=Amber][aria-pressed=true]{background:#c2570c}.rag button[data-v=Red][aria-pressed=true]{background:#b3202a}
+.shock{font:700 20px/1.3 var(--display)}
+.keep{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.keep label{flex-direction:row;align-items:center;gap:10px}
+</style>
+<section class="view stack" id="v-stress" hidden>
+  <div class="eyebrow">Activity 6 · 8 min</div>
+  <h2>Stress-test your benchmark</h2>
+  <p>A benchmark built for one future can mislead in another. Rate yours in the future you chose, hit it with a shock, then check which metrics survive a second future.</p>
+  <div class="card stack">
+    <div class="mono">In your chosen future, the benchmark as designed is</div>
+    <div class="rag" data-rag="stress.rag1"></div>
+    <p class="small muted">Green: works with minimal change. Yellow: some adjustment. Amber: significant additions needed. Red: needs redesign.</p>
+  </div>
+  <div class="card stack">
+    <div class="row"><div class="mono" style="margin-right:auto">Unexpected shock</div><button type="button" class="primary" id="draw">Draw a shock</button></div>
+    <div class="shock" id="shock" role="status">No shock drawn yet.</div>
+    <div class="grid">
+      <label for="si"><span>Which assumption or threshold breaks?</span><textarea id="si" data-k="stress.impact"></textarea></label>
+      <label for="sc"><span>What you change in the metrics or the pass rule</span><textarea id="sc" data-k="stress.change"></textarea></label>
+    </div>
+    <div class="mono">After the shock</div>
+    <div class="rag" data-rag="stress.rag2"></div>
+  </div>
+  <div class="card stack">
+    <label for="contrast"><span>Second future to test against</span><select id="contrast" data-k="stress.contrast"></select></label>
+    <div class="mono">Tick the metrics that still mean something there</div>
+    <div id="keeps"></div>
+    <p class="small" id="noreg"></p>
+  </div>
+  <div class="foot"><a class="btn" href="#benchmark">← Benchmark</a><a class="btn primary" href="#board">Take it to the board →</a></div>
+</section>
+
+<!-- 7 BOARD -->
+<section class="view stack" id="v-board" hidden>
+  <div class="eyebrow">Activity 7 · 5 min</div>
+  <h2>Backcast, then ask the board for one decision</h2>
+  <p>Start from your 2030 targets and work backwards. Then write the request a board could approve or refuse in five minutes.</p>
+  <div class="grid">
+    <label for="b3"><span>2028–2030 · what must be true</span><textarea id="b3" data-k="board.later"></textarea></label>
+    <label for="b2"><span>2027 · what must be under way</span><textarea id="b2" data-k="board.next"></textarea></label>
+    <label for="b1"><span>Next 90 days · three actions</span><textarea id="b1" data-k="board.now"></textarea></label>
+  </div>
+  <label for="bnr"><span>No-regret actions: worth doing in every one of the five futures</span><textarea id="bnr" data-k="board.noregret"></textarea></label>
+  <div class="card stack">
+    <div class="mono">Questions a board is expected to ask (adapted from Securities Commission Malaysia, Boardroom Prompts, 2026)</div>
+    <ul class="small" style="margin:0;padding-left:18px">
+      <li>How does the board oversee cyber security, data governance and major technology dependencies as enterprise-wide risks?</li>
+      <li>What information does it receive on incidents, control weaknesses and remediation, and is it decision-useful?</li>
+      <li>How are technology risks built into risk appetite and the internal control framework?</li>
+    </ul>
+  </div>
+  <div class="grid">
+    <label for="ba"><span>The decision you ask for</span><textarea id="ba" data-k="board.ask" placeholder="Approve / fund / mandate … by when"></textarea></label>
+    <label for="bred"><span>Red line: the metric value that triggers escalation</span><textarea id="bred" data-k="board.redline"></textarea></label>
+    <label for="bas"><span>Who verifies the numbers independently</span><textarea id="bas" data-k="board.assure"></textarea></label>
+    <label for="bo"><span>Accountable owner (role, not a name)</span><input id="bo" data-k="board.owner"></label>
+  </div>
+  <div class="foot"><a class="btn" href="#stress">← Stress test</a><a class="btn primary" href="#submit">See your brief →</a></div>
+</section>
+
+<!-- 8 SUBMIT -->
+<style>
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:22px}.sheet h3{margin:18px 0 6px}.sheet h3:first-child{margin-top:0}
+.sheet dl{display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:4px 14px;margin:0;font-size:14px}.sheet dt{font-family:var(--mono);font-size:12px;color:var(--muted);text-transform:uppercase}.sheet dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:560px){.sheet dl{grid-template-columns:1fr}}
+.rub{display:grid;grid-template-columns:1fr 150px 30px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+#md{min-height:160px;font:13px var(--mono)}
+</style>
+<section class="view stack" id="v-submit" hidden>
+  <div class="eyebrow noprint">Activity 8 · 5 min</div>
+  <h2 class="noprint">Your measurement brief</h2>
+  <p class="noprint">Present from this page. To hand it in, copy the brief and paste it into the class channel. Nothing is sent anywhere from this site; your entries are kept in this browser only.</p>
+  <div class="row noprint"><button type="button" class="primary" id="copy">Copy brief as text</button><button type="button" class="host" id="dlmd">Download .md</button><button type="button" class="host" id="dljson">Download .json</button><button type="button" class="host" id="print">Print / save PDF</button><span class="small muted" id="copied" role="status"></span></div>
+  <div class="sheet" id="sheet"></div>
+  <details class="noprint"><summary>Plain-text version (select and copy if the button is blocked)</summary><textarea id="md" readonly aria-label="Brief as plain text"></textarea></details>
+  <div class="card stack noprint">
+    <h3>Peer challenge</h3>
+    <p class="small muted">While another team presents, score their brief from 0 to 4 on each line and give one sentence of feedback.</p>
+    <label for="pt"><span>Team you are reviewing</span><input id="pt" data-k="peer.team"></label>
+    <div id="rubric"></div>
+    <div class="row"><span class="mono">Total</span><span class="band" id="ptotal">0 / 20</span></div>
+    <label for="pn"><span>The one thing they should fix first</span><textarea id="pn" data-k="peer.note"></textarea></label>
+  </div>
+  <div class="foot noprint"><a class="btn" href="#board">← Board</a><span class="row"><button type="button" id="reset">Clear this workbook</button><a class="btn" href="#guide">Facilitator guide</a></span></div>
+</section>
+
+<!-- 9 GUIDE -->
+<section class="view stack" id="v-guide" hidden>
+  <div class="eyebrow">For the facilitator</div>
+  <h2>Running the session</h2>
+  <div class="tablewrap card"><table><thead><tr><th>Activity</th><th>75-minute session</th><th>Double session</th><th>Watch for</th></tr></thead><tbody>
+    <tr><td>Brief and headline check</td><td class="n">8</td><td class="n">12</td><td>Claims 2 and 3: asymptotic vs concrete cost, quantum vs classical</td></tr>
+    <tr><td>1 · Choose a future and a system</td><td class="n">7</td><td class="n">10</td><td>Spread teams across futures; at least two different ones in the room</td></tr>
+    <tr><td>2 · Three clocks</td><td class="n">7</td><td class="n">12</td><td>Authentication is not harvestable; key exchange is</td></tr>
+    <tr><td>3 · Real measurement and critique</td><td class="n">10</td><td class="n">20</td><td>External scan ≠ organisational readiness; composite weights are choices</td></tr>
+    <tr><td>4 · Metrics</td><td class="n">15</td><td class="n">30</td><td>Missing denominators; activity counts posing as risk reduction</td></tr>
+    <tr><td>5 · Benchmark</td><td class="n">10</td><td class="n">20</td><td>Performance tests read as security evidence</td></tr>
+    <tr><td>6 · Stress test</td><td class="n">8</td><td class="n">15</td><td>Thresholds that only made sense in one future</td></tr>
+    <tr><td>7 · Backcast and board ask</td><td class="n">5</td><td class="n">12</td><td>A request with no red line or owner</td></tr>
+    <tr><td>8 · Present and peer challenge</td><td class="n">5</td><td class="n">19</td><td>Two minutes per team, one challenge each</td></tr>
+  </tbody></table></div>
+  <div class="card stack"><h3>Debrief questions</h3>
+    <ul style="margin:0;padding-left:18px"><li>Which metric appeared in every team's brief? Is it a no-regret metric or a comfortable one?</li><li>Which of your metrics could be at 100% while the organisation is still exposed?</li><li>No existing suite scores how much AI-driven cryptanalytic effort a scheme has survived. Who should publish that number, and would you trust it?</li><li>What did the external scan say about maturity? About robustness?</li></ul></div>
+  <div class="card stack"><h3>Sources behind the content</h3>
+    <ul class="small" style="margin:0;padding-left:18px">
+      <li>Sreejith Alathur, <em>Benchmarking &amp; Metrics for AI Security</em> (course deck): metric and benchmark definitions, the three lenses.</li>
+      <li>UK Government Office for Science, <em>AI Scenarios 2030: A Practical Toolkit</em> (Aug 2026): five archetypes, stress testing, shocks, RAG scale, backcasting, no-regret actions. Open Government Licence v3.0. The cryptographic versions here are this lab's adaptation.</li>
+      <li>Securities Commission Malaysia, <em>Boardroom Prompts for Future Ready Governance</em> (Dec 2026).</li>
+      <li><a href="https://cirg.org/statements/1/" target="_blank" rel="noopener">Cryptography Incident Review Group, initial assessment (30 Nov 2026)</a> · <a href="https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security" target="_blank" rel="noopener">NIST statement (3 Dec 2026)</a> · <a href="https://openai.com/index/joint-statement-recent-advances-cryptography/" target="_blank" rel="noopener">Anthropic and OpenAI joint statement (5 Dec 2026)</a> · <a href="https://github.com/anthropics/formal-math/blob/main/lattices/README.md" target="_blank" rel="noopener">lattice papers README</a></li>
+      <li><a href="https://csrc.nist.gov/pubs/fips/203/final" target="_blank" rel="noopener">FIPS 203</a> · <a href="https://csrc.nist.gov/pubs/fips/204/final" target="_blank" rel="noopener">FIPS 204</a> · <a href="https://csrc.nist.gov/pubs/fips/205/final" target="_blank" rel="noopener">FIPS 205</a> · <a href="https://rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=62803" target="_blank" rel="noopener">RBI Q-SAFE committee</a> · <a href="https://www.dsci.in/resource/content/quantum-safe-ecosystem-india" target="_blank" rel="noopener">DST Task Force report</a> · <a href="https://globalriskinstitute.org/publication/quantum-threat-timeline/" target="_blank" rel="noopener">Quantum Threat Timeline survey</a></li>
+      <li><a href="https://socradar.io/free-tools/post-quantum-readiness-checker" target="_blank" rel="noopener">SOCRadar Post-Quantum Readiness Checker</a> (third-party beta tool; method and weights as described on its page, Dec 2026).</li>
+    </ul>
+    <p class="small muted">Facts on the December 2026 events were compiled on 7 December 2026, partly from secondary reporting. The five futures and every "hypothetical" shock are invented for teaching.</p></div>
+  <div class="foot"><a class="btn" href="#brief">← Back to the brief</a><span></span></div>
+</section>
+</main>
+
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const STAGES=[['brief','Brief',8],['scenario','Future',7],['clocks','Clocks',7],['measure','Measure',10],['metrics','Metrics',15],['benchmark','Benchmark',10],['stress','Stress test',8],['board','Board',5],['submit','Brief out',5],['guide','Guide',0]];
+const UNC=['Quantum hardware pace','AI cryptanalysis pace','Confidence in lattice standards','Migration adoption','Supplier concentration','Global coordination'];
+const SCN=[
+ {n:'The Long Migration',a:'Slow Burn',z:15,b:[1,2,4,2,3,3],s:'Quantum hardware improves slowly and AI finds theory, not breaks. Budgets drift, the 2030 and 2035 deadlines hold on paper, and legacy RSA and ECC linger while recorded traffic piles up for later decryption.',q:'How do you show that migration activity is real risk reduction?'},
+ {n:'Cryptanalysis for Everyone',a:'Open Frontier',z:12,b:[2,4,3,3,1,2],s:'Open-weight models match the frontier at finding flaws. Implementation bugs and side channels surface faster than vendors patch, every supplier ships a different PQC profile, and assurance varies wildly.',q:'How do you compare suppliers when everyone can attack and nobody uses the same profile?'},
+ {n:'Coordinated Readiness',a:'Augmented Growth',z:10,b:[3,3,4,4,3,5],s:'Regulators align on standards, labs certify implementations, a cryptographic bill of materials is mandatory and AI does the inventory with humans signing off. Checking that others really comply stays hard.',q:'How do you tell measured readiness from attested readiness?'},
+ {n:'The Forced March',a:'Transformation Economy',z:7,b:[4,3,3,5,5,3],s:'Deadlines are pulled forward to 2028–29. Migration is automated and runs through a handful of cloud and HSM providers. Speed causes outages, and most organisations depend on suppliers they cannot inspect.',q:'How do you measure speed without hiding availability and dependency risk?'},
+ {n:'Lattice Winter',a:'Take-Off',z:4,b:[5,5,1,3,4,1],s:'Hypothetical: by 2029 AI-found attacks make structured lattices unsafe at common parameter sets just as large quantum computers arrive. Everyone who moved to ML-KEM and ML-DSA must move again, to code-based and hash-based schemes, in months.',q:'How do you measure the ability to swap an algorithm you only just deployed?'}];
+const SYS=[
+ {n:'Retail bank and UPI payments',h:'RBI Q-SAFE committee, CERT-In advisory. Long-lived customer records, high-volume signatures.'},
+ {n:'Telecom operator',h:'Critical information infrastructure: 2027 start and 2029 target in the DST Task Force report.'},
+ {n:'AI lab: model weights and model signing',h:'Weights are long-lived secrets; signed models, datasets and firmware form the supply chain.'},
+ {n:'Agent-to-agent identity',h:'mTLS between agents and tools, signed tool manifests. Certificates are the part of the web not yet post-quantum.'},
+ {n:'Court records and government archives',h:'Decades of confidentiality, and signatures that must stay verifiable.'},
+ {n:'Your own organisation',h:'Use the scope line below to say what is in and out.'}];
+const CLAIMS=[
+ ['An AI model discovered a new quantum algorithm for the problems underneath lattice cryptography.','S','Supported. Anthropic published four lattice papers on 30 November 2026 and says an internal Claude model found the results. An independent review group assessed them the same day.'],
+ ['ML-KEM and ML-DSA can now be broken.','N','Not supported. The review group puts the attack far above 2^1000 quantum operations at deployed parameter sets, and NIST said on 3 December that it remains confident in its standards.'],
+ ['AI has cracked RSA-2048.','N','Not supported. The lattice papers do not concern RSA, and the social-media claims were never substantiated. What breaks RSA is Shor\'s algorithm on a large quantum computer, which nobody has yet.'],
+ ['The 2030 and 2035 dates for retiring RSA and ECC are about to move earlier.','S','Supported, with no numbers yet. NIST said on 3 December it will release a revised, more aggressive deprecation timeline.'],
+ ['We know which internet cryptography the AI labs found weaknesses in.','U','Not yet known. US agencies (2 December) and Anthropic with OpenAI (5 December) confirmed weaknesses in some cryptography in use, said they are not an immediate threat and do not affect NIST\'s post-quantum standards, and did not name the algorithms.'],
+ ['Long-term confidence in structured lattices is unchanged.','N','Not supported. Anthropic said the results lower its long-term confidence in structured lattices. Reviewers now advise hybrids across different mathematical foundations and systems built to swap algorithms quickly.']];
+const SHOCKS=['A side-channel key-recovery advisory lands on the ML-KEM library you deployed.','NIST\'s revised timeline disallows RSA and ECC three years earlier than planned. (hypothetical)','Your HSM vendor slips its post-quantum firmware by 18 months.','A new AI-found result halves the security margin of structured lattices at category 3. (hypothetical)','A payment or partner network cannot interoperate with hybrid handshakes, and peak latency breaches the SLA.','An audit finds an untracked RSA dependency protecting 20-year records.','The regulator demands a cryptographic bill of materials within 90 days.','A lab demonstrates 1,000 logical qubits two years ahead of every roadmap. (hypothetical)'];
+const FAMS=['Inventory and agility','Risk and exposure','Performance','Adoption','Implementation security','AI-cryptanalysis resilience'];
+const STEMS=[[0,'CBOM coverage'],[0,'Time to swap one algorithm in production'],[1,'Harvest-now exposure: data volume × remaining secrecy years'],[1,'Mosca margin: Z − (X + Y)'],[2,'Handshake overhead at p95, bytes and milliseconds'],[3,'Share of connections negotiating hybrid key exchange'],[4,'Share of crypto modules independently validated'],[5,'Survived effort: disclosed AI agent-hours a scheme has withstood'],[5,'Algorithm diversity: critical flows protected by two mathematical families']];
+const LENS=['Maturity','Robustness','Security posture'];
+const RUB=['Metrics are operational: formula, unit, threshold','All three lenses covered, none decorative','Benchmark could be rerun by another team','Survives the shock and a second future','A board could act on the request'];
+const RAG=['Green','Yellow','Amber','Red'];
+const KEY='pqc-benchmark-lab-v1';
+const newM=(o={})=>Object.assign({name:'',lens:'',fam:'',def:'',unit:'',base:'',target:'',fail:'',evid:'',game:'',w:'',keep:false},o);
+const blank=()=>({team:'',scenario:null,system:null,sysNote:'',warm:{},clocks:{x:10,y:5,z:10,third:'',t:false},measure:{target:'',score:'',hyb:'',tot:'',lens:'',denom:'',blind:'',reweight:'',fix:''},metrics:[newM(),newM(),newM()],bench:{name:'',question:'',compare:'',fixed:'',work:'',reps:'',pass:'',limits:''},stress:{rag1:'',rag2:'',shock:null,impact:'',change:'',contrast:''},board:{later:'',next:'',now:'',noregret:'',ask:'',redline:'',assure:'',owner:''},peer:{team:'',s:[0,0,0,0,0],note:''}});
+let S=blank();
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&typeof v==='object'){for(const k in S){if(v[k]==null)continue;if(k==='metrics'){if(Array.isArray(v.metrics)&&v.metrics.length)S.metrics=v.metrics.map(m=>newM(m))}else if(S[k]&&typeof S[k]==='object'&&!Array.isArray(S[k]))Object.assign(S[k],v[k]);else S[k]=v[k]}}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}marks()};
+const get=p=>p.split('.').reduce((o,k)=>o==null?o:o[k],S);
+const set=(p,v)=>{const ks=p.split('.'),l=ks.pop();ks.reduce((o,k)=>o[k],S)[l]=v};
+const full=v=>String(v??'').trim().length>0;
+
+/* navigation, timer */
+let cur='brief',left=480,tick=null;
+$('#nav').innerHTML=STAGES.map(([id,l],i)=>`<a href="#${id}" data-s="${id}"><i>${i<9?i:'i'}</i>${l}</a>`).join('');
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function paintClock(){$('#clock').textContent=fmt(Math.max(left,0));$('#timer').classList.toggle('over',left<=0&&STAGES.find(x=>x[0]===cur)[2]>0)}
+function stopT(){clearInterval(tick);tick=null;$('#tgo').textContent='Start'}
+function resetT(){stopT();left=STAGES.find(x=>x[0]===cur)[2]*60;paintClock()}
+$('#tgo').onclick=()=>{if(tick)return stopT();$('#tgo').textContent='Pause';tick=setInterval(()=>{left--;paintClock();if(left<=0)stopT()},1000)};
+$('#treset').onclick=resetT;
+function route(){let h=location.hash.slice(1);if(!STAGES.some(x=>x[0]===h))h='brief';cur=h;$$('.view').forEach(v=>v.hidden=v.id!=='v-'+h);$$('#nav a').forEach(a=>a.dataset.s===h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));const on=$('#nav a[aria-current]');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'center'});resetT();if(h==='benchmark')weights();if(h==='stress')keeps();if(h==='submit')brief();window.scrollTo(0,0)}
+addEventListener('hashchange',route);
+function marks(){const d={brief:Object.keys(S.warm).length===6,scenario:S.scenario!=null&&S.system!=null,clocks:S.clocks.t||full(S.clocks.third),measure:full(S.measure.score)||full(S.measure.blind),metrics:S.metrics.filter(m=>full(m.name)&&full(m.def)).length>=3&&LENS.every(l=>S.metrics.some(m=>m.lens===l)),benchmark:full(S.bench.question)&&full(S.bench.pass),stress:full(S.stress.rag1)&&S.stress.shock!=null,board:full(S.board.ask)};$$('#nav a').forEach(a=>a.classList.toggle('done',!!d[a.dataset.s]))}
+
+/* generic binding */
+$$('[data-k]').forEach(el=>{const k=el.dataset.k;if(el.tagName!=='SELECT'||k!=='stress.contrast')el.value=get(k)??'';el.addEventListener('input',()=>{set(k,el.value);if(k.startsWith('clocks.')&&k!=='clocks.third'){S.clocks.t=true;mosca()}if(k.startsWith('measure.'))band();if(k==='stress.contrast')keeps();save()})});
+
+/* warm-up */
+function claims(){const lab={S:'Supported',N:'Not supported',U:'Not yet known'};$('#claims').innerHTML=CLAIMS.map((c,i)=>{const a=S.warm[i];return `<div class="claim"><div><span class="mono">Claim ${i+1}</span><br>${esc(c[0])}</div><div class="ans">${Object.keys(lab).map(k=>`<button type="button" data-c="${i}" data-a="${k}" aria-pressed="${a===k}">${lab[k]}</button>`).join('')}</div>${a?`<div class="why"><b class="${a===c[1]?'ok':'no'}">${a===c[1]?'You matched the sources.':'The sources say otherwise.'}</b> ${esc(c[2])}</div>`:''}</div>`}).join('');const n=Object.keys(S.warm).length,r=CLAIMS.filter((c,i)=>S.warm[i]===c[1]).length;$('#warmscore').textContent=n<6?n+' / 6 answered':r+' / 6 matched the sources'}
+$('#claims').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;S.warm[b.dataset.c]=b.dataset.a;claims();save()});
+
+/* scenarios and systems */
+function scns(){$('#scns').innerHTML=SCN.map((s,i)=>`<button type="button" class="scn" data-i="${i}" aria-pressed="${S.scenario===i}"><span class="mono">Future ${i+1} · from “${s.a}”</span><h3>${s.n}</h3><span class="small">${s.s}</span><span class="meter">${s.b.map((v,j)=>`<span>${UNC[j]}</span><span class="pips" role="img" aria-label="${v} of 5">${[1,2,3,4,5].map(p=>`<b class="${p<=v?'on':''}"></b>`).join('')}</span>`).join('')}</span><span class="small q">${s.q}</span></button>`).join('');
+ $('#syss').innerHTML=SYS.map((s,i)=>`<button type="button" class="sys" data-i="${i}" aria-pressed="${S.system===i}"><b>${s.n}</b><span class="small">${s.h}</span></button>`).join('')}
+$('#scns').addEventListener('click',e=>{const b=e.target.closest('.scn');if(!b)return;S.scenario=+b.dataset.i;scns();mosca();contrast();save()});
+$('#syss').addEventListener('click',e=>{const b=e.target.closest('.sys');if(!b)return;S.system=+b.dataset.i;scns();save()});
+
+/* clocks */
+function mosca(){const x=+S.clocks.x,y=+S.clocks.y,z=+S.clocks.z,mx=Math.max(x+y,z,1);$('#ox').textContent=x;$('#oy').textContent=y;$('#oz').textContent=z;
+ $('#barxy').innerHTML=`<span class="bx" style="width:${x/mx*100}%">X ${x}</span><span class="by" style="width:${y/mx*100}%">Y ${y}</span>`;$('#barz').innerHTML=`<span class="bz" style="width:${z/mx*100}%">Z ${z}</span>`;
+ const d=x+y-z;$('#mosca').textContent=d>0?`Exposed by ${d} year${d===1?'':'s'}: X + Y = ${x+y} is greater than Z = ${z}.`:d===0?'No margin: X + Y equals Z.':`Margin of ${-d} year${d===-1?'':'s'}: X + Y = ${x+y}, Z = ${z}. Margins vanish when Z moves.`;
+ $('#mosca').style.color=d>0?'var(--r)':d===0?'var(--a)':'var(--g)';
+ $('#zhint').textContent=S.scenario==null?'Choose a future first.':`“${SCN[S.scenario].n}” assumes Z = ${SCN[S.scenario].z}. A scenario assumption, not a forecast.`}
+$('#usez').onclick=()=>{if(S.scenario==null)return;S.clocks.z=SCN[S.scenario].z;S.clocks.t=true;$('#cz').value=S.clocks.z;mosca();save()};
+
+/* measurement */
+function band(){const v=S.measure.score,n=+v;$('#band').textContent=!full(v)||n<0||n>100?'—':n<30?'Low':n<60?'Medium':n<80?'Elevated':'High';const h=+S.measure.hyb,t=+S.measure.tot;$('#share').textContent=full(S.measure.tot)&&t>0&&h<=t?Math.round(h/t*100)+'%':'—'}
+
+/* metrics */
+const MF=[['name','Metric name','i'],['lens','Lens','s',LENS],['fam','Family','s',FAMS],['unit','Unit','i','%, days, bytes, count…'],['def','Definition: numerator ÷ denominator, population, time window','t'],['base','Baseline today (say if assumed)','i'],['target','Target in your 2030','i'],['fail','Act-now threshold','i'],['evid','Evidence source and owner (role)','i'],['game','How could this look good while risk stays?','t']];
+function metrics(){$('#mlist').innerHTML=S.metrics.map((m,i)=>`<div class="card metric stack" data-lens="${esc(m.lens)}"><div class="row"><h3 style="margin-right:auto">Metric ${i+1}</h3>${S.metrics.length>1?`<button type="button" data-del="${i}">Remove</button>`:''}</div><div class="grid">${MF.map(([k,l,t,o])=>{const id=`m${i}-${k}`,v=esc(m[k]);return `<label for="${id}"><span>${l}</span>${t==='t'?`<textarea id="${id}" data-m="${i}" data-f="${k}">${v}</textarea>`:t==='s'?`<select id="${id}" data-m="${i}" data-f="${k}"><option value="">Choose…</option>${o.map(x=>`<option${x===m[k]?' selected':''}>${x}</option>`).join('')}</select>`:`<input id="${id}" data-m="${i}" data-f="${k}" value="${v}" placeholder="${o||''}">`}</label>`}).join('')}</div></div>`).join('');cover()}
+function cover(){$('#cover').innerHTML=LENS.map(l=>`<span class="chip ${S.metrics.some(m=>m.lens===l)?'on':''}">${l}${S.metrics.some(m=>m.lens===l)?' ✓':''}</span>`).join('')+`<span class="small muted">${S.metrics.filter(m=>full(m.name)&&full(m.def)).length} defined · families used: ${new Set(S.metrics.map(m=>m.fam).filter(Boolean)).size} of 6</span>`}
+$('#mlist').addEventListener('input',e=>{const t=e.target;if(t.dataset.m==null)return;S.metrics[+t.dataset.m][t.dataset.f]=t.value;if(t.dataset.f==='lens')t.closest('.metric').dataset.lens=t.value;cover();save()});
+$('#mlist').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;if(b.dataset.sure){S.metrics.splice(+b.dataset.del,1);metrics();save()}else{b.dataset.sure=1;b.textContent='Remove? Click again'}});
+function addM(o){if(S.metrics.length>=12)return;const e=S.metrics.findIndex(m=>!full(m.name)&&!full(m.def));if(o&&e>=0)Object.assign(S.metrics[e],o);else S.metrics.push(newM(o));metrics();save();const f=$(`#m${o&&e>=0?e:S.metrics.length-1}-name`);if(f){f.focus();f.scrollIntoView({block:'center'})}}
+$('#addm').onclick=()=>addM();
+$('#stems').innerHTML=STEMS.map(([f,n],i)=>`<button type="button" class="stem" data-st="${i}"><b>${FAMS[f]}</b>${n}</button>`).join('');
+$('#stems').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;const[f,n]=STEMS[+b.dataset.st];addM({name:n,fam:FAMS[f]})});
+
+/* benchmark weights */
+const mname=(m,i)=>full(m.name)?m.name:'Metric '+(i+1);
+function weights(){$('#wlist').innerHTML=S.metrics.map((m,i)=>`<div class="wrow"><label for="w${i}" style="flex-direction:row;gap:8px;align-items:center"><span style="text-transform:none;letter-spacing:0;font:inherit;color:var(--ink)">${esc(mname(m,i))}</span>${m.lens?`<span class="chip">${m.lens}</span>`:''}</label><input id="w${i}" type="number" min="0" max="100" data-w="${i}" value="${esc(m.w)}" aria-label="Weight for ${esc(mname(m,i))}"></div>`).join('');wsum()}
+function wsum(){const t=S.metrics.reduce((a,m)=>a+(+m.w||0),0);$('#wsum').textContent=`Total ${t} / 100`;$('#wsum').style.color=t===100?'var(--g)':'var(--a)';$('#wbar').innerHTML=t>0?S.metrics.filter(m=>+m.w>0).map(m=>`<span style="width:${+m.w/t*100}%">${+m.w}</span>`).join(''):''}
+$('#wlist').addEventListener('input',e=>{const t=e.target;if(t.dataset.w==null)return;S.metrics[+t.dataset.w].w=t.value;wsum();save()});
+
+/* stress */
+$$('[data-rag]').forEach(box=>{const k=box.dataset.rag;const paint=()=>box.innerHTML=RAG.map(v=>`<button type="button" data-v="${v}" aria-pressed="${get(k)===v}">${v}</button>`).join('');paint();box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(k,b.dataset.v);paint();save()})});
+function shock(){$('#shock').textContent=S.stress.shock==null?'No shock drawn yet.':SHOCKS[S.stress.shock];$('#draw').textContent=S.stress.shock==null?'Draw a shock':'Draw a different shock'}
+$('#draw').onclick=()=>{const c=SHOCKS.map((_,i)=>i).filter(i=>i!==S.stress.shock);S.stress.shock=c[Math.floor(Math.random()*c.length)];shock();save()};
+function contrast(){const el=$('#contrast');el.innerHTML='<option value="">Choose…</option>'+SCN.map((s,i)=>i===S.scenario?'':`<option value="${i}">${s.n}</option>`).join('');if(String(S.stress.contrast)===String(S.scenario))S.stress.contrast='';el.value=S.stress.contrast}
+function keeps(){$('#keeps').innerHTML=S.metrics.map((m,i)=>`<div class="keep"><label for="k${i}"><input type="checkbox" id="k${i}" data-keep="${i}"${m.keep?' checked':''}><span style="text-transform:none;letter-spacing:0;font:inherit;color:var(--ink)">${esc(mname(m,i))}</span></label></div>`).join('');const n=S.metrics.filter(m=>m.keep).length;$('#noreg').textContent=full(S.stress.contrast)?`${n} of ${S.metrics.length} metrics hold in “${SCN[+S.stress.contrast].n}”. Those are your no-regret metrics.`:'Choose a second future to compare against.'}
+$('#keeps').addEventListener('change',e=>{const t=e.target;if(t.dataset.keep==null)return;S.metrics[+t.dataset.keep].keep=t.checked;keeps();save()});
+
+/* brief out */
+function rows(){const sc=S.scenario!=null?SCN[S.scenario]:null,x=+S.clocks.x,y=+S.clocks.y,z=+S.clocks.z,d=x+y-z,t=S.metrics.reduce((a,m)=>a+(+m.w||0),0);
+ return [['Context',[['Team',S.team],['Future',sc?`${sc.n} (from “${sc.a}”)`:''],['System',S.system!=null?SYS[S.system].n:''],['Scope',S.sysNote],['Mosca',`X ${x} + Y ${y} vs Z ${z}: ${d>0?'exposed by '+d+' y':d===0?'no margin':'margin '+(-d)+' y'}`],['AI-cryptanalysis clock',S.clocks.third]]],
+ ['Real measurement',[['Scanned',S.measure.target],['Risk score',full(S.measure.score)?`${S.measure.score} / 100 (${$('#band').textContent})`:''],['Hybrid PQ services',full(S.measure.tot)?`${S.measure.hyb||0} of ${S.measure.tot}`:''],['Lens it captures',S.measure.lens],['Denominator',S.measure.denom],['Blind spots',S.measure.blind],['Re-weighting',S.measure.reweight],['To make it a benchmark',S.measure.fix]]],
+ ...S.metrics.map((m,i)=>[`Metric ${i+1}: ${mname(m,i)}`,[['Lens / family',[m.lens,m.fam].filter(Boolean).join(' · ')],['Definition',m.def],['Unit',m.unit],['Baseline → 2030 target',[m.base,m.target].some(full)?`${m.base||'?'} → ${m.target||'?'}`:''],['Act-now threshold',m.fail],['Evidence and owner',m.evid],['Gaming risk',m.game],['Weight',full(m.w)?m.w+(t?` of ${t}`:''):''],['Holds in second future',full(S.stress.contrast)?(m.keep?'Yes':'No'):'']]]),
+ ['Benchmark'+(full(S.bench.name)?': '+S.bench.name:''),[['Question',S.bench.question],['Comparison',S.bench.compare],['Fixed conditions',S.bench.fixed],['Workload',S.bench.work],['Repetitions and uncertainty',S.bench.reps],['Pass / fail rule',S.bench.pass],['Does not measure',S.bench.limits]]],
+ ['Stress test',[['Rating in chosen future',S.stress.rag1],['Shock',S.stress.shock!=null?SHOCKS[S.stress.shock]:''],['What breaks',S.stress.impact],['What changes',S.stress.change],['Rating after shock',S.stress.rag2],['Second future',full(S.stress.contrast)?SCN[+S.stress.contrast].n:'']]],
+ ['Backcast and board ask',[['2028–2030',S.board.later],['2027',S.board.next],['Next 90 days',S.board.now],['No-regret actions',S.board.noregret],['Decision requested',S.board.ask],['Red line',S.board.redline],['Independent assurance',S.board.assure],['Owner',S.board.owner]]],
+ ...(full(S.peer.team)?[['Peer review given to '+S.peer.team,[['Score',S.peer.s.reduce((a,b)=>a+ +b,0)+' / 20'],['Fix first',S.peer.note]]]]:[])]}
+function toMd(){return '# Post-Quantum Benchmark Lab: measurement brief\n\n'+rows().map(([h,r])=>{const b=r.filter(x=>full(x[1]));return b.length?`## ${h}\n`+b.map(([k,v])=>`- **${k}:** ${String(v).replace(/\n+/g,' / ')}`).join('\n'):''}).filter(Boolean).join('\n\n')+'\n'}
+function brief(){$('#sheet').innerHTML=rows().map(([h,r])=>{const b=r.filter(x=>full(x[1]));return `<h3>${esc(h)}</h3>`+(b.length?`<dl>${b.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`:'<p class="small muted">Nothing entered yet.</p>')}).join('');$('#md').value=toMd()}
+$('#copy').onclick=async()=>{const t=toMd();try{await navigator.clipboard.writeText(t);$('#copied').textContent='Copied. Paste it into the class channel.'}catch(e){const d=$('#md').closest('details');d.open=true;$('#md').focus();$('#md').select();$('#copied').textContent='Copy was blocked here. The text is selected below: press Ctrl+C or ⌘C.'}};
+let framed=true;try{framed=window.self!==window.top}catch(e){}
+if(framed)$$('.host').forEach(b=>b.hidden=true);
+function dl(name,text,type){const u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+const slug=()=>(S.team||'team').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'team';
+$('#dlmd').onclick=()=>dl(`pqc-brief-${slug()}.md`,toMd(),'text/markdown');
+$('#dljson').onclick=()=>dl(`pqc-brief-${slug()}.json`,JSON.stringify(S,null,2),'application/json');
+$('#print').onclick=()=>window.print();
+$('#reset').onclick=e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Clear everything? Click again';setTimeout(()=>{delete b.dataset.sure;b.textContent='Clear this workbook'},4000);return}try{localStorage.removeItem(KEY)}catch(x){}location.hash='#brief';location.reload()};
+function rubric(){$('#rubric').innerHTML=RUB.map((r,i)=>`<div class="rub"><label for="r${i}" style="font:inherit"><span style="text-transform:none;letter-spacing:0;font:inherit;color:var(--ink)">${r}</span></label><input type="range" id="r${i}" min="0" max="4" step="1" value="${+S.peer.s[i]||0}" data-r="${i}"><output class="mono" id="ro${i}">${+S.peer.s[i]||0}</output></div>`).join('');$('#ptotal').textContent=S.peer.s.reduce((a,b)=>a+ +b,0)+' / 20'}
+$('#rubric').addEventListener('input',e=>{const t=e.target;if(t.dataset.r==null)return;S.peer.s[+t.dataset.r]=+t.value;$('#ro'+t.dataset.r).textContent=t.value;$('#ptotal').textContent=S.peer.s.reduce((a,b)=>a+ +b,0)+' / 20';save()});
+
+claims();scns();mosca();band();metrics();shock();contrast();keeps();rubric();marks();route();
+</script>
+</body>
+</html>
